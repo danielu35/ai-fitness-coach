@@ -1,0 +1,90 @@
+// schema.prisma
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL") // e.g. mysql://user:password@localhost:3306/fitness
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  passwordHash  String
+  createdAt     DateTime @default(now())
+
+  // profile info
+  age           Int?
+  weight        Float?
+  postpartum    Boolean   @default(false)
+  breastfeeding Boolean   @default(false)
+  goalWeight    Float?
+  goalType      GoalType? // now we can use an enum 🎉
+
+  // relations
+  plans         Plan[]
+  progress      Progress[]
+}
+
+model Plan {
+  id         String    @id @default(cuid())
+  userId     String
+  createdAt  DateTime  @default(now())
+  type       PlanType  // enum
+  startDate  DateTime?
+  endDate    DateTime?
+
+  // relations
+  user       User      @relation(fields: [userId], references: [id])
+  workouts   Workout[]
+  meals      Meal[]
+}
+
+model Workout {
+  id        String   @id @default(cuid())
+  planId    String
+  day       Int
+  title     String
+  details   String
+  duration  Int?     // minutes
+  completed Boolean  @default(false)
+
+  plan      Plan     @relation(fields: [planId], references: [id])
+}
+
+model Meal {
+  id          String   @id @default(cuid())
+  planId      String
+  day         Int
+  title       String
+  ingredients String   // comma-separated or JSON text
+  macros      Json     // structured macros: { protein: 40, carbs: 30, fat: 10 }
+  completed   Boolean  @default(false)
+
+  plan        Plan     @relation(fields: [planId], references: [id])
+}
+
+model Progress {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @default(now())
+  weight    Float?
+  energy    Int?     // scale 1–10
+  mood      String?
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+enum PlanType {
+  workout
+  meal
+}
+
+enum GoalType {
+  weight_loss
+  strength
+  maintenance
+}
